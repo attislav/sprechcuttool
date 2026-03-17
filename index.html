@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sprech &amp; Cut</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            padding: 0.75rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-size: 1.2rem;
+            opacity: 0.7;
+        }
+
+        textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 80px;
+            padding: 0.75rem;
+            font-size: 1rem;
+            border: 1px solid #333;
+            border-radius: 10px;
+            background: #16213e;
+            color: #eee;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: #0f3460;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+        }
+
+        button {
+            width: 100%;
+            padding: 1.25rem 1rem;
+            min-height: 70px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        button:active {
+            transform: scale(0.96);
+            opacity: 0.85;
+        }
+
+        #btnSpeak {
+            background: #0f3460;
+            color: #fff;
+        }
+
+        #btnSpeak.listening {
+            background: #e94560;
+        }
+
+        #btnCut {
+            background: #533483;
+            color: #fff;
+        }
+
+        #btnClear {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #533483;
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sprech &amp; Cut</h1>
+        <textarea id="textField" placeholder="Hier erscheint dein Text..."></textarea>
+        <div class="buttons">
+            <button id="btnSpeak">Sprechen</button>
+            <button id="btnCut">Ausschneiden</button>
+            <button id="btnClear">Löschen</button>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const textField = document.getElementById('textField');
+        const btnSpeak = document.getElementById('btnSpeak');
+        const btnCut = document.getElementById('btnCut');
+        const btnClear = document.getElementById('btnClear');
+        const toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 1500);
+        }
+
+        // Speech-to-Text
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'de-DE';
+            recognition.interimResults = true;
+            recognition.continuous = true;
+
+            let listening = false;
+            let finalTranscript = '';
+
+            btnSpeak.addEventListener('click', () => {
+                if (listening) {
+                    recognition.stop();
+                } else {
+                    finalTranscript = textField.value;
+                    recognition.start();
+                }
+            });
+
+            recognition.addEventListener('start', () => {
+                listening = true;
+                btnSpeak.textContent = 'Stop';
+                btnSpeak.classList.add('listening');
+            });
+
+            recognition.addEventListener('result', (e) => {
+                let interim = '';
+                for (let i = e.resultIndex; i < e.results.length; i++) {
+                    if (e.results[i].isFinal) {
+                        finalTranscript += e.results[i][0].transcript;
+                    } else {
+                        interim += e.results[i][0].transcript;
+                    }
+                }
+                textField.value = finalTranscript + interim;
+            });
+
+            recognition.addEventListener('end', () => {
+                listening = false;
+                btnSpeak.textContent = 'Sprechen';
+                btnSpeak.classList.remove('listening');
+            });
+
+            recognition.addEventListener('error', (e) => {
+                listening = false;
+                btnSpeak.textContent = 'Sprechen';
+                btnSpeak.classList.remove('listening');
+                if (e.error !== 'aborted') {
+                    showToast('Fehler: ' + e.error);
+                }
+            });
+        } else {
+            btnSpeak.disabled = true;
+            btnSpeak.textContent = 'Nicht unterstützt';
+        }
+
+        // Ausschneiden: Text kopieren und Feld leeren
+        btnCut.addEventListener('click', async () => {
+            const text = textField.value;
+            if (!text) {
+                showToast('Nichts zum Ausschneiden');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(text);
+                textField.value = '';
+                showToast('In Zwischenablage kopiert!');
+            } catch {
+                showToast('Kopieren fehlgeschlagen');
+            }
+        });
+
+        // Löschen
+        btnClear.addEventListener('click', () => {
+            textField.value = '';
+            textField.focus();
+            showToast('Gelöscht');
+        });
+    </script>
+</body>
+</html>
