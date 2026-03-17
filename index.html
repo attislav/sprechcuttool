@@ -157,6 +157,11 @@
             }).catch(() => {});
         }
 
+        // Bei jeder Textänderung automatisch kopieren
+        textField.addEventListener('input', () => {
+            tryClipboardCopy(textField.value);
+        });
+
         // Speech-to-Text
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
