@@ -59,17 +59,16 @@
 
         .buttons {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             gap: 0.75rem;
-            margin-top: 0.75rem;
-            padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+            margin-bottom: 0.75rem;
         }
 
         button {
-            width: 100%;
-            padding: 1.25rem 1rem;
-            min-height: 70px;
-            font-size: 1.3rem;
+            flex: 1;
+            padding: 0.75rem;
+            min-height: 56px;
+            font-size: 1.5rem;
             font-weight: 700;
             border: none;
             border-radius: 16px;
@@ -128,12 +127,12 @@
 <body>
     <div class="container">
         <h1>Sprech &amp; Cut</h1>
-        <textarea id="textField" placeholder="Hier erscheint dein Text..."></textarea>
         <div class="buttons">
-            <button id="btnSpeak">Sprechen</button>
-            <button id="btnCut">Ausschneiden</button>
-            <button id="btnClear">Löschen</button>
+            <button id="btnSpeak" title="Sprechen">&#x1F3A4;</button>
+            <button id="btnCut" title="Ausschneiden">&#x2702;&#xFE0F;</button>
+            <button id="btnClear" title="Löschen">&#x1F5D1;&#xFE0F;</button>
         </div>
+        <textarea id="textField" placeholder="Hier erscheint dein Text..."></textarea>
     </div>
     <div class="toast" id="toast"></div>
 
@@ -185,7 +184,7 @@
 
             recognition.addEventListener('start', () => {
                 listening = true;
-                btnSpeak.textContent = 'Stop';
+                btnSpeak.textContent = '\u23F9\uFE0F';
                 btnSpeak.classList.add('listening');
             });
 
@@ -207,7 +206,7 @@
 
             recognition.addEventListener('end', () => {
                 listening = false;
-                btnSpeak.textContent = 'Sprechen';
+                btnSpeak.textContent = '\uD83C\uDFA4';
                 btnSpeak.classList.remove('listening');
                 // Beim Stoppen immer kopieren (User-Geste garantiert)
                 tryClipboardCopy(textField.value);
@@ -215,7 +214,7 @@
 
             recognition.addEventListener('error', (e) => {
                 listening = false;
-                btnSpeak.textContent = 'Sprechen';
+                btnSpeak.textContent = '\uD83C\uDFA4';
                 btnSpeak.classList.remove('listening');
                 if (e.error !== 'aborted') {
                     showToast('Fehler: ' + e.error);
@@ -223,7 +222,7 @@
             });
         } else {
             btnSpeak.disabled = true;
-            btnSpeak.textContent = 'Nicht unterstützt';
+            btnSpeak.textContent = '\u274C';
         }
 
         // Ausschneiden: Text kopieren und Feld leeren
