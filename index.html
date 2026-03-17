@@ -150,6 +150,13 @@
             setTimeout(() => toast.classList.remove('show'), 1500);
         }
 
+        function tryClipboardCopy(text) {
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Kopiert!');
+            }).catch(() => {});
+        }
+
         // Speech-to-Text
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -187,12 +194,18 @@
                     }
                 }
                 textField.value = finalTranscript + interim;
+                // Best-effort auto-copy bei jedem finalen Ergebnis
+                if (e.results[e.results.length - 1].isFinal) {
+                    tryClipboardCopy(textField.value);
+                }
             });
 
             recognition.addEventListener('end', () => {
                 listening = false;
                 btnSpeak.textContent = 'Sprechen';
                 btnSpeak.classList.remove('listening');
+                // Beim Stoppen immer kopieren (User-Geste garantiert)
+                tryClipboardCopy(textField.value);
             });
 
             recognition.addEventListener('error', (e) => {
